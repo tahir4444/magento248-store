@@ -849,3 +849,54 @@ Workspace: /home/tahir/magento248
   OpenSearch 2.x arm64, and start Redis).
 
 ================================================================================
+[2026-12-22] TASK 31: AWS PRD Step 2 - Install Swap, PHP Extensions, Composer, Redis & OpenSearch
+--------------------------------------------------------------------------------
+- Commands Executed on aws-prod (13.233.161.213 / Ubuntu 24.04.5 LTS / arm64):
+  1. Created 4 GB swap file at /swapfile (chmod 600, mkswap, swapon, persisted in /etc/fstab)
+  2. sudo apt-get install -y php8.3-bcmath php8.3-intl php8.3-soap lsb-release ca-certificates curl gnupg2
+     && sudo systemctl reload php8.3-fpm
+  3. Installed Composer 2.x to /usr/local/bin/composer
+  4. sudo systemctl enable --now redis-server && redis-cli ping
+  5. Added OpenSearch 2.x APT repo & installed opensearch 2.19.9 (arm64)
+  6. Configured /etc/opensearch/opensearch.yml (cluster.name: magento248-prd,
+     127.0.0.1:9200, discovery.type: single-node, plugins.security.disabled: true)
+     and /etc/opensearch/jvm.options (-Xms512m, -Xmx512m)
+  7. sudo systemctl daemon-reload && sudo systemctl enable --now opensearch.service
+  8. curl -s http://127.0.0.1:9200
+- Result:
+  * 4.0 GiB swap active.
+  * php8.3-bcmath, php8.3-intl, php8.3-soap installed & php8.3-fpm reloaded.
+  * Composer 2.x installed.
+  * Redis 7.0.15 enabled & active.
+  * OpenSearch 2.19.9 (arm64) enabled, active, and verified on 127.0.0.1:9200.
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 31)
+  * /home/tahir/magento248/docs/PRD.md (added AWS PRD deployment progress)
+- Status: Completed. Waiting for user to provide target domain name & approve
+  AWS PRD Step 3 (MySQL DB + Nginx vhost + shared/ env.php + CI/CD deploy).
+
+================================================================================
+[2026-12-22] TASK 32: AWS PRD Step 3 - DB Import, Shared env.php, Nginx & Auto-Deploy
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. Exported local `magento248` DB (1.4 MB gzip) and imported into AWS PRD MySQL 8.0.
+  2. Enabled `SET PERSIST log_bin_trust_function_creators = 1;` on AWS PRD MySQL.
+  3. Updated `web/unsecure/base_url` and `web/secure/base_url` to `http://shop.tahirmohd.com/`
+     (SSL will be enabled via Certbot/Cloudflare once DNS points to 13.233.161.213).
+  4. Created `/var/www/magento248/{releases,shared/app/etc,shared/pub/media,shared/var}`
+     and `/var/www/magento248/shared/app/etc/env.php` (production mode, local crypt key).
+  5. Configured `/etc/nginx/sites-available/shop.tahirmohd.com.conf` (upstream
+     `fastcgi_backend` -> `php8.3-fpm.sock`, includes `current/nginx.conf.sample`).
+  6. Updated `.github/workflows/ci-cd.yml` with `appleboy/scp-action` artifact upload,
+     first-deploy `shared/pub/media` seeding, permissions, symlink switch, Nginx enable/reload,
+     and 3-release retention.
+  7. Set GitHub Actions secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`) and
+     variables (`DEPLOY_PATH=/var/www/magento248`, `ENABLE_DEPLOY=true`).
+  8. Pushed to `origin/main` to trigger the first automated CI/CD deploy.
+- Files Updated:
+  * /home/tahir/magento248/.github/workflows/ci-cd.yml
+  * /home/tahir/magento248/docs/works.txt (logged Task 32)
+  * /home/tahir/magento248/docs/PRD.md (added shop.tahirmohd.com AWS PRD entry)
+- Status: Pushed. GitHub Actions build & deploy triggered.
+
+================================================================================
