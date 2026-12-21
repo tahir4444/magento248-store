@@ -67,7 +67,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: magento-release
-          path: /tmp
+          path: .
 
       - name: Upload Release Artifact to Server
         uses: appleboy/scp-action@v0.1.7
@@ -75,9 +75,9 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          source: /tmp/magento-release.tar.gz
+          source: magento-release.tar.gz
           target: /tmp/
-          strip_components: 1
+          overwrite: true
 
       - name: Deploy via SSH (Zero-Downtime Symlink Switch)
         uses: appleboy/ssh-action@v1.0.3

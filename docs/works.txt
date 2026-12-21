@@ -900,3 +900,19 @@ Workspace: /home/tahir/magento248
 - Status: Pushed. GitHub Actions build & deploy triggered.
 
 ================================================================================
+[2026-12-22] TASK 33: Fix SCP Action Artifact Path in GitHub Actions Deploy Job
+--------------------------------------------------------------------------------
+- Error Encountered:
+  * Run 50901761497 built successfully (7m8s) but `Upload Release Artifact to Server`
+    failed with `tar: empty archive` because `appleboy/scp-action` runs in Docker
+    and does not mount the runner's `/tmp` directory.
+- Fix Applied:
+  * Updated `.github/workflows/ci-cd.yml` to download `magento-release` artifact
+    into `.` (`github.workspace`) and upload `source: magento-release.tar.gz`
+    with `overwrite: true`.
+- Files Updated:
+  * /home/tahir/magento248/.github/workflows/ci-cd.yml
+  * /home/tahir/magento248/docs/works.txt (logged Task 33)
+- Status: Pushed fix to origin/main.
+
+================================================================================
