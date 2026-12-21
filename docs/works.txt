@@ -771,3 +771,33 @@ Workspace: /home/tahir/magento248
 - Status: Initializing Git and pushing to public repo tahir4444/magento248-store.
 
 ================================================================================
+[2026-12-22] TASK 27 (Push & Secrets): Pushed to GitHub & Set Actions Secrets
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. git remote set-url origin git@github.com:tahir4444/magento248-store.git
+  2. git push -u origin main
+  3. gh secret set MAGENTO_PUBLIC_KEY / MAGENTO_PRIVATE_KEY
+- Purpose:
+  Push initial commit (including .github/workflows/ci-cd.yml & docs/) over SSH
+  and configure Magento Marketplace secrets for GitHub Actions.
+- Result:
+  * Repository created & pushed: https://github.com/tahir4444/magento248-store
+  * Actions secrets `MAGENTO_PUBLIC_KEY` and `MAGENTO_PRIVATE_KEY` configured.
+  * Sensitive files (`docs/credentials.md`, `app/etc/env.php`, `auth.json`) excluded
+    via `.gitignore`.
+- Status: Completed.
+
+================================================================================
+[2026-12-22] TASK 28: Track pub/media Directory in Git
+--------------------------------------------------------------------------------
+- Files Modified:
+  * /home/tahir/magento248/.gitignore (removed `/pub/media/*` exclusion so
+    source media assets are tracked; excluded only generated `pub/media/catalog/product/cache/`)
+  * /home/tahir/magento248/docs/works.txt (logged Task 28)
+- Commands Executed:
+  git add -A && git commit -m "chore: track pub/media assets in Git" && git push origin main
+- Purpose:
+  Include `pub/media/` product & WYSIWYG images in the Git repository per user request.
+- Status: Pushing to origin/main.
+
+================================================================================
