@@ -819,3 +819,33 @@ Workspace: /home/tahir/magento248
 - Status: Committing and pushing to origin/main.
 
 ================================================================================
+[2026-12-22] TASK 30: Audit AWS PRD Server & Fix GitHub Actions Static Content Deploy
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. aws ec2 describe-instances (found `openitsolutions-prod-api`, t4g.medium,
+     13.233.161.213, running, key `aws-prod-key`)
+  2. ssh aws-prod "<environment audit>"
+  3. cd /home/tahir/magento248 && php -d memory_limit=2G bin/magento app:config:dump scopes themes
+  4. git add app/etc/config.php docs/works.txt && git commit && git push origin main
+- AWS PRD Audit Findings (13.233.161.213 / Ubuntu 24.04.5 LTS / aarch64):
+  * CPU / RAM / Swap / Disk: 2 vCPU, 3.7 GiB RAM (2.6 GiB avail), 0B Swap, 43 GB free
+  * PHP: 8.3.6 (php8.3-fpm active) — MISSING extensions: `bcmath`, `intl`, `soap`
+  * Composer: NOT installed
+  * Web Server: Nginx 1.24.0 (active) — also hosts /var/www/FinanceApplication
+  * Database: MySQL 8.0.46 (active, aarch64)
+  * Redis: 7.0.15 (installed, INACTIVE)
+  * OpenSearch / Elasticsearch / Java: NOT installed
+- CI/CD Error Encountered & Resolved:
+  * GitHub Actions `setup:static-content:deploy -f en_US` failed with:
+    `DomainException: The default website isn't defined. Set the website and try again.`
+  * Cause: `app/etc/config.php` only contained `modules`, missing `scopes` & `themes`.
+  * Fix: Ran `bin/magento app:config:dump scopes themes` (no secrets or URLs dumped)
+    and pushed `app/etc/config.php` to `origin/main`.
+- Files Updated:
+  * /home/tahir/magento248/app/etc/config.php
+  * /home/tahir/magento248/docs/works.txt (logged Task 30)
+- Status: CI/CD fix pushed. Waiting for user approval for AWS PRD Step 2
+  (add 4GB swap, install PHP extensions `bcmath intl soap`, Composer,
+  OpenSearch 2.x arm64, and start Redis).
+
+================================================================================
