@@ -100,3 +100,4 @@ This project covers the step-by-step local installation and configuration of **M
 | 2026-12-22 | Configured AWS PRD (`shop.tahirmohd.com`): imported DB, created `shared/app/etc/env.php`, staged Nginx server block, enabled GitHub Actions SSH/SCP auto-deploy | Triggered first zero-downtime CI/CD deployment to `13.233.161.213` |
 | 2026-12-22 | First CI/CD deploy (`50903372252`) succeeded & enabled Let's Encrypt HTTPS via Certbot | `https://shop.tahirmohd.com/` and `/admin` live (`HTTP/2 200`) |
 | 2026-12-22 | Upgraded CI/CD pipeline: Composer cache, post-deploy health check with auto-rollback, and 5 retained releases | Faster builds and automatic rollback safety |
+| 2026-12-22 | Optimized CI/CD timing: single-job build+deploy, `vendor/` cache, `-j 4` static content deploy, excluded `pub/media/*` from deploy tarball | Cut CI/CD time from ~12m toward ~2–4m (`pub/media/` still tracked in Git) |

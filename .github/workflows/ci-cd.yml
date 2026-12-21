@@ -7,8 +7,8 @@ on:
     branches: [ main ]
 
 jobs:
-  build:
-    name: Build Magento 2.4.8 Artifact
+  build-and-deploy:
+    name: Build & Zero-Downtime Deploy to AWS PRD
     runs-on: ubuntu-latest
 
     steps:
@@ -22,19 +22,29 @@ jobs:
           extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xmlwriter, xsl, zip, zlib
           tools: composer:v2
 
+      - name: Cache vendor directory
+        id: vendor-cache
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-vendor-${{ hashFiles('composer.lock') }}
+
       - name: Get Composer Cache Directory
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
         id: composer-cache
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache Composer Downloads
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
 
-      - name: Configure Composer Auth
+      - name: Configure Composer Auth & Install Dependencies
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
         env:
           MAGENTO_PUBLIC_KEY: ${{ secrets.MAGENTO_PUBLIC_KEY }}
           MAGENTO_PRIVATE_KEY: ${{ secrets.MAGENTO_PRIVATE_KEY }}
@@ -43,45 +53,26 @@ jobs:
             composer global config http-basic.repo.magento.com "$MAGENTO_PUBLIC_KEY" "$MAGENTO_PRIVATE_KEY"
           fi
           composer global config github-oauth.github.com "${{ secrets.GITHUB_TOKEN }}"
-
-      - name: Install Composer dependencies (no-dev)
-        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
       - name: Compile Dependency Injection (DI)
         run: php -d memory_limit=2G bin/magento setup:di:compile
 
-      - name: Deploy Static Content
-        run: php -d memory_limit=2G bin/magento setup:static-content:deploy -f en_US
+      - name: Deploy Static Content (Parallel)
+        run: php -d memory_limit=2G bin/magento setup:static-content:deploy -f -j 4 en_US
 
-      - name: Package Release Artifact
+      - name: Package Release Artifact (excluding shared pub/media)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true'
         run: |
-          tar -czf /tmp/magento-release.tar.gz \
+          tar -czf magento-release.tar.gz \
             --exclude='.git' \
             --exclude='var/*' \
+            --exclude='pub/media/*' \
             --exclude='app/etc/env.php' \
             .
 
-      - name: Upload Release Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: magento-release
-          path: /tmp/magento-release.tar.gz
-          retention-days: 7
-
-  deploy:
-    name: Zero-Downtime Deploy to AWS PRD
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Download Release Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: magento-release
-          path: .
-
       - name: Upload Release Artifact to Server
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -92,6 +83,7 @@ jobs:
           overwrite: true
 
       - name: Deploy via SSH (Zero-Downtime Symlink Switch + Health Check & Auto-Rollback)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -106,11 +98,6 @@ jobs:
             mkdir -p "$RELEASE_DIR" "$BASE_DIR/shared/app/etc" "$BASE_DIR/shared/pub/media" "$BASE_DIR/shared/var"
             tar -xzf /tmp/magento-release.tar.gz -C "$RELEASE_DIR"
             rm -f /tmp/magento-release.tar.gz
-
-            # Seed shared/pub/media on first deploy only so live Admin uploads persist
-            if [ -d "$RELEASE_DIR/pub/media" ] && [ -z "$(ls -A "$BASE_DIR/shared/pub/media")" ]; then
-              cp -a "$RELEASE_DIR/pub/media/." "$BASE_DIR/shared/pub/media/"
-            fi
 
             ln -sfn "$BASE_DIR/shared/app/etc/env.php" "$RELEASE_DIR/app/etc/env.php"
             rm -rf "$RELEASE_DIR/pub/media" "$RELEASE_DIR/var"

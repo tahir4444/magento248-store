@@ -955,3 +955,22 @@ Workspace: /home/tahir/magento248
 - Status: Committing and pushing to origin/main.
 
 ================================================================================
+[2026-12-22] TASK 36: Optimize GitHub Actions CI/CD Timing (4 Optimizations)
+--------------------------------------------------------------------------------
+- Files Modified:
+  * /home/tahir/magento248/.github/workflows/ci-cd.yml
+    1. Merged `build` + `deploy` into a single job (`build-and-deploy`), eliminating
+       GitHub artifact upload/download overhead (~75s saved).
+    2. Excluded `pub/media/*` from release tarball (`pub/media/` remains tracked
+       in Git; AWS PRD uses `shared/pub/media/`).
+    3. Added `-j 4` parallel jobs to `setup:static-content:deploy`.
+    4. Added `vendor/` cache keyed on `composer.lock` (skips `composer install`
+       on exact cache hit; falls back to Composer download cache on miss).
+  * /home/tahir/magento248/docs/PRD.md (logged timing optimizations)
+  * /home/tahir/magento248/docs/works.txt (logged Task 36)
+- Purpose:
+  Cut total CI/CD build & deploy duration from ~12m 16s down to ~2–4 min on
+  subsequent runs.
+- Status: Committing and pushing to origin/main.
+
+================================================================================
