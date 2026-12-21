@@ -974,3 +974,18 @@ Workspace: /home/tahir/magento248
 - Status: Committing and pushing to origin/main.
 
 ================================================================================
+[2026-12-22] TASK 37: Exclude pub/media/catalog/product/cache from Git
+--------------------------------------------------------------------------------
+- Files Modified:
+  * /home/tahir/magento248/.gitignore (added `/pub/media/catalog/product/cache/`;
+    `/var/*` already covers `var/cache/`)
+  * /home/tahir/magento248/docs/works.txt (logged Task 37)
+- Commands Executed:
+  1. git rm -r --cached pub/media/catalog/product/cache (keeps local files intact)
+  2. git add .gitignore docs/works.txt && git commit -m "chore: exclude pub/media/catalog/product/cache from Git [skip ci]" && git push origin main
+- Purpose:
+  Stop tracking auto-generated product image cache files in Git while keeping
+  all original `pub/media/` assets tracked.
+- Status: Completed and pushed.
+
+================================================================================
