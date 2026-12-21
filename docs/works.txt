@@ -939,3 +939,19 @@ Workspace: /home/tahir/magento248
 - Status: Completed and LIVE at https://shop.tahirmohd.com/
 
 ================================================================================
+[2026-12-22] TASK 35: Upgrade CI/CD Pipeline (Composer Cache, Health Check/Auto-Rollback, Keep 5 Releases)
+--------------------------------------------------------------------------------
+- Files Modified:
+  * /home/tahir/magento248/.github/workflows/ci-cd.yml
+    1. Added `actions/cache@v4` for Composer downloads keyed on `composer.lock`.
+    2. Added post-deploy HTTPS health check on `/` and `/admin` with automatic
+       rollback of `current -> $PREV_RELEASE` (+ Nginx/PHP-FPM reload) on failure.
+    3. Increased retained releases from 3 to 5 (`tail -n +6`).
+  * /home/tahir/magento248/docs/PRD.md (logged CI/CD upgrade)
+  * /home/tahir/magento248/docs/works.txt (logged Task 35)
+- Purpose:
+  Speed up builds, protect production automatically from bad releases, and keep
+  5 rollback releases on AWS PRD.
+- Status: Committing and pushing to origin/main.
+
+================================================================================
