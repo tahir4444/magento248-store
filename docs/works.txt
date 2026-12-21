@@ -989,3 +989,18 @@ Workspace: /home/tahir/magento248
 - Status: Completed and pushed.
 
 ================================================================================
+[2026-12-22] TASK 38: Fix tar "file changed as we read it" Error in CI/CD
+--------------------------------------------------------------------------------
+- Error Encountered:
+  * Run 5091355 failed during `Package Release Artifact` with:
+    `tar: .: file changed as we read it` (exit code 1).
+  * Cause: `magento-release.tar.gz` was being written inside `.` while `tar` read `.`.
+- Fix Applied:
+  * Updated `.github/workflows/ci-cd.yml` to archive to `/tmp/magento-release.tar.gz`
+    first, then `mv /tmp/magento-release.tar.gz ./magento-release.tar.gz`.
+- Files Updated:
+  * /home/tahir/magento248/.github/workflows/ci-cd.yml
+  * /home/tahir/magento248/docs/works.txt (logged Task 38)
+- Status: Pushed fix to origin/main.
+
+================================================================================

@@ -64,12 +64,13 @@ jobs:
       - name: Package Release Artifact (excluding shared pub/media)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true'
         run: |
-          tar -czf magento-release.tar.gz \
+          tar -czf /tmp/magento-release.tar.gz \
             --exclude='.git' \
             --exclude='var/*' \
             --exclude='pub/media/*' \
             --exclude='app/etc/env.php' \
             .
+          mv /tmp/magento-release.tar.gz ./magento-release.tar.gz
 
       - name: Upload Release Artifact to Server
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true'
