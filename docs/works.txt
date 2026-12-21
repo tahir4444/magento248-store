@@ -916,3 +916,26 @@ Workspace: /home/tahir/magento248
 - Status: Pushed fix to origin/main.
 
 ================================================================================
+[2026-12-22] TASK 34: Verify First Zero-Downtime CI/CD Deploy & Enable HTTPS SSL
+--------------------------------------------------------------------------------
+- CI/CD Run Verified:
+  * Run 50903372252 (`f616a4f`):
+    - Build Magento 2.4.8 Artifact: PASSED (6m 12s)
+    - Zero-Downtime Deploy to AWS PRD: PASSED (3m 15s)
+  * Active release symlink: `/var/www/magento248/current -> /var/www/magento248/releases/50903372252`
+- Commands Executed on aws-prod (13.233.161.213):
+  1. curl -sI -H 'Host: shop.tahirmohd.com' http://127.0.0.1/ -> HTTP/1.1 200 OK
+  2. sudo certbot --nginx -d shop.tahirmohd.com --non-interactive --agree-tos -m tahir4444@gmail.com --redirect
+  3. Updated core_config_data: web/unsecure/base_url & web/secure/base_url = https://shop.tahirmohd.com/,
+     web/secure/use_in_frontend = 1, web/secure/use_in_adminhtml = 1
+  4. php -d memory_limit=2G bin/magento cache:flush
+  5. Verified HTTPS:
+     - https://shop.tahirmohd.com/      -> HTTP/2 200 (106978 bytes)
+     - https://shop.tahirmohd.com/admin -> HTTP/2 200 (secure; HttpOnly cookie)
+- Files Updated:
+  * /home/tahir/magento248/docs/credentials.md (added AWS PRD URLs & DB creds, gitignored)
+  * /home/tahir/magento248/docs/PRD.md (added live AWS PRD status)
+  * /home/tahir/magento248/docs/works.txt (logged Task 34)
+- Status: Completed and LIVE at https://shop.tahirmohd.com/
+
+================================================================================
