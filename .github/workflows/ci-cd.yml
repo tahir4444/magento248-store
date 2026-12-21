@@ -46,7 +46,6 @@ jobs:
           tar -czf /tmp/magento-release.tar.gz \
             --exclude='.git' \
             --exclude='var/*' \
-            --exclude='pub/media/*' \
             --exclude='app/etc/env.php' \
             .
 

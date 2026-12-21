@@ -801,3 +801,21 @@ Workspace: /home/tahir/magento248
 - Status: Pushing to origin/main.
 
 ================================================================================
+[2026-12-22] TASK 29: Track Entire pub/media Directory (Including Cache) in Git
+--------------------------------------------------------------------------------
+- Files Modified:
+  * /home/tahir/magento248/.gitignore (removed `/pub/media/catalog/product/cache/`
+    so nothing inside `pub/media/` is excluded)
+  * /home/tahir/magento248/.github/workflows/ci-cd.yml (removed
+    `--exclude='pub/media/*'` from release tarball command)
+  * /home/tahir/magento248/docs/works.txt (logged Task 29)
+- Commands Executed:
+  1. find /home/tahir/magento248/pub/media -name ".gitignore"
+     -> Verified no nested .gitignore files inside pub/media/
+  2. git add -A && git commit -m "chore: track entire pub/media directory including cache" && git push origin main
+- Purpose:
+  Include the entire `pub/media/` directory in Git and CI/CD release artifacts
+  with zero exclusions, per user request.
+- Status: Committing and pushing to origin/main.
+
+================================================================================

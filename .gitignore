@@ -3,7 +3,6 @@
 /generated/
 /pub/static/*
 !/pub/static/.htaccess
-/pub/media/catalog/product/cache/
 /var/*
 !/var/.htaccess
 
