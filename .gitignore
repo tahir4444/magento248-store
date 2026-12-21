@@ -1,0 +1,22 @@
+# Magento 2.4.8 Standard .gitignore
+/vendor/
+/generated/
+/pub/static/*
+!/pub/static/.htaccess
+/pub/media/*
+!/pub/media/.htaccess
+/var/*
+!/var/.htaccess
+
+# Environment & Secrets (NEVER commit to public repo)
+/app/etc/env.php
+/auth.json
+/docs/credentials.md
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log

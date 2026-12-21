@@ -1,0 +1,97 @@
+name: Magento 2.4.8 CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    name: Build Magento 2.4.8 Artifact
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xmlwriter, xsl, zip, zlib
+          tools: composer:v2
+
+      - name: Configure Composer Auth
+        env:
+          MAGENTO_PUBLIC_KEY: ${{ secrets.MAGENTO_PUBLIC_KEY }}
+          MAGENTO_PRIVATE_KEY: ${{ secrets.MAGENTO_PRIVATE_KEY }}
+        run: |
+          if [ -n "$MAGENTO_PUBLIC_KEY" ] && [ -n "$MAGENTO_PRIVATE_KEY" ]; then
+            composer global config http-basic.repo.magento.com "$MAGENTO_PUBLIC_KEY" "$MAGENTO_PRIVATE_KEY"
+          fi
+          composer global config github-oauth.github.com "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Install Composer dependencies (no-dev)
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Compile Dependency Injection (DI)
+        run: php -d memory_limit=2G bin/magento setup:di:compile
+
+      - name: Deploy Static Content
+        run: php -d memory_limit=2G bin/magento setup:static-content:deploy -f en_US
+
+      - name: Package Release Artifact
+        run: |
+          tar -czf /tmp/magento-release.tar.gz \
+            --exclude='.git' \
+            --exclude='var/*' \
+            --exclude='pub/media/*' \
+            --exclude='app/etc/env.php' \
+            .
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: magento-release
+          path: /tmp/magento-release.tar.gz
+          retention-days: 7
+
+  deploy:
+    name: Zero-Downtime Deploy to Server
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Release Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: magento-release
+          path: /tmp
+
+      - name: Deploy via SSH (Zero-Downtime Symlink Switch)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            BASE_DIR="${{ vars.DEPLOY_PATH }}"
+            RELEASE_DIR="$BASE_DIR/releases/${{ github.run_id }}"
+            mkdir -p "$RELEASE_DIR" "$BASE_DIR/shared/app/etc" "$BASE_DIR/shared/pub/media" "$BASE_DIR/shared/var"
+            tar -xzf /tmp/magento-release.tar.gz -C "$RELEASE_DIR"
+
+            ln -sfn "$BASE_DIR/shared/app/etc/env.php" "$RELEASE_DIR/app/etc/env.php"
+            rm -rf "$RELEASE_DIR/pub/media" "$RELEASE_DIR/var"
+            ln -sfn "$BASE_DIR/shared/pub/media" "$RELEASE_DIR/pub/media"
+            ln -sfn "$BASE_DIR/shared/var" "$RELEASE_DIR/var"
+
+            cd "$RELEASE_DIR"
+            php -d memory_limit=2G bin/magento maintenance:enable
+            php -d memory_limit=2G bin/magento setup:upgrade --keep-generated
+            php -d memory_limit=2G bin/magento cache:flush
+            php -d memory_limit=2G bin/magento maintenance:disable
+
+            ln -sfn "$RELEASE_DIR" "$BASE_DIR/current"

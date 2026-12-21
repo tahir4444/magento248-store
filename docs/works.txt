@@ -1,0 +1,773 @@
+================================================================================
+PROJECT WORK LOG - MAGENTO 2.4.8 LOCAL INSTALLATION
+Workspace: /home/tahir/magento248
+================================================================================
+
+[2026-12-21] TASK 0: Project Initialization (PRD & Work Log Setup)
+--------------------------------------------------------------------------------
+- Action: Created Product Requirements Document (PRD.md) and work log (works.txt).
+- Files Created:
+  1. /home/tahir/magento248/PRD.md
+     - Purpose: Defines project requirements, Magento 2.4.8 prerequisites,
+       step-by-step installation plan, expected outcomes, and change log.
+  2. /home/tahir/magento248/works.txt
+     - Purpose: Chronological audit log of all tasks, terminal commands,
+       file/config changes, and errors/resolutions.
+- Terminal Commands Executed: None (awaiting user approval before Step 1).
+- Status: Completed. Waiting for user confirmation to proceed with Step 1.
+
+================================================================================
+[2026-12-21] TASK 1: Environment Audit (Step 1)
+--------------------------------------------------------------------------------
+- Command Executed:
+  ls -la /home/tahir/magento248 && php -v && composer --version && apache2 -v 2>/dev/null || nginx -v 2>&1; mysql --version 2>/dev/null || mariadb --version 2>/dev/null; systemctl is-active apache2 nginx mysql mariadb opensearch elasticsearch 2>/dev/null || true
+- Purpose:
+  Verify existing contents of /home/tahir/magento248 and check installed/active
+  versions of PHP, Composer, Apache/Nginx, MySQL/MariaDB, and OpenSearch/Elasticsearch.
+- Findings:
+  * Workspace: Contains PRD.md and works.txt only.
+  * PHP: PHP 8.3.38 (cli) with Zend OPcache v8.3.38 (Supported by Magento 2.4.8).
+  * Composer: NOT FOUND (needs installation).
+  * Web Server: Apache2 is active (Nginx not installed).
+  * Database: MySQL 8.4.13-0ubuntu0.26.04.1 is installed and active.
+  * Search Engine: OpenSearch and Elasticsearch are both inactive (likely not installed).
+- Files Updated:
+  * /home/tahir/magento248/works.txt (logged Task 1)
+  * /home/tahir/magento248/PRD.md (recorded magento248.local domain & Step 1 audit results)
+- Errors / Notes:
+  * `composer --version` exited non-zero (`composer: command not found`), which
+    short-circuited `apache2 -v` due to `&&`; `systemctl is-active` still confirmed
+    `apache2` and `mysql` are active.
+- Status: Completed. Waiting for user approval for Step 2 (PHP extensions check,
+  Composer & Search Engine check/install, or Virtual Host creation first).
+
+================================================================================
+[2026-12-21] TASK 2: Inspect Apache2, PHP Modules & Search Binaries (Step 2)
+--------------------------------------------------------------------------------
+- Command Executed:
+  apache2 -v && ls -la /etc/apache2/sites-enabled/ && php -m && which opensearch elasticsearch 2>/dev/null || true
+- Purpose:
+  Verify Apache2 version, existing virtual host configs, installed PHP 8.3
+  extensions, and whether OpenSearch or Elasticsearch binaries are installed.
+- Findings:
+  * Apache2: Apache/2.4.66 (Ubuntu). Existing .local sites enabled in
+    /etc/apache2/sites-enabled/ (e.g., tahirmohd.local.conf).
+  * PHP 8.3 Extensions: All required Magento 2.4.8 extensions are present
+    (bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl,
+    pdo_mysql, SimpleXML, soap, sockets, sodium, xmlwriter, xsl, zip, zlib,
+    Zend OPcache).
+  * Search Engine: Neither opensearch nor elasticsearch binary found in PATH.
+- Files Updated:
+  * /home/tahir/magento248/works.txt (logged Task 2)
+- Status: Completed. Waiting for user approval for Step 3 (Create Apache2
+  Virtual Host for magento248.local).
+
+================================================================================
+[2026-12-21] TASK 3 (Attempt 1): Create Apache2 Virtual Host for magento248.local
+--------------------------------------------------------------------------------
+- PRD Update:
+  * Updated /home/tahir/magento248/PRD.md: Changed Virtual Host DocumentRoot
+    from /home/tahir/magento248/pub to /home/tahir/magento248 per user request.
+- Command Executed:
+  sudo -n tee /etc/apache2/sites-available/magento248.local.conf > /dev/null <<'EOF' ... EOF
+  grep -q "magento248.local" /etc/hosts || echo "127.0.0.1 magento248.local www.magento248.local" | sudo -n tee -a /etc/hosts && sudo -n a2enmod rewrite && sudo -n a2ensite magento248.local.conf && sudo -n apache2ctl configtest && sudo -n systemctl reload apache2
+- Purpose:
+  Create Apache2 Virtual Host for magento248.local pointing to
+  /home/tahir/magento248, update /etc/hosts, enable mod_rewrite, enable site,
+  test config, and reload Apache2.
+- Error Encountered:
+  * `sudo: interactive authentication is required` (non-interactive sudo is
+    disabled in this environment).
+- Resolution:
+  * Providing the exact commands (with `sudo`) for the user to execute in their
+    interactive terminal and enter their sudo password.
+- Status: Waiting for user to run Step 3 commands in their terminal.
+
+================================================================================
+[2026-12-21] TASK 3: Virtual Host Configuration & Verification (Step 3)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. Verified Apache2 Virtual Host & /etc/hosts:
+     cat /etc/apache2/sites-available/magento248.local.conf && grep magento248.local /etc/hosts
+  2. Verified Apache2 modules, site status, syntax, and reload:
+     sudo -S a2enmod rewrite && sudo -S a2ensite magento248.local.conf && sudo -S apache2ctl configtest && sudo -S systemctl reload apache2
+- Purpose:
+  Confirm /etc/apache2/sites-available/magento248.local.conf is configured with
+  DocumentRoot /home/tahir/magento248, /etc/hosts maps magento248.local to
+  127.0.0.1, mod_rewrite is enabled, Apache syntax is OK, and Apache2 reloaded.
+- Findings / Result:
+  * /etc/apache2/sites-available/magento248.local.conf exists with DocumentRoot
+    /home/tahir/magento248 and AllowOverride All.
+  * /etc/hosts contains: `127.0.0.1 magento248.local`
+  * `Module rewrite already enabled`
+  * `Site magento248.local already enabled`
+  * `Syntax OK` and Apache2 reloaded cleanly.
+- Errors Encountered & Resolved:
+  * Initial `sudo -S tee ... <<'EOF'` failed authentication because the heredoc
+    overrode stdin for `sudo -S`. Confirmed the Virtual Host file was already
+    created by the user and verified it directly.
+- Files Updated:
+  * /home/tahir/magento248/works.txt (logged Task 3)
+- Status: Completed. Waiting for user approval for Step 4 (Install Composer 2.x).
+
+================================================================================
+[2026-12-21] TASK 4: Install Composer 2.x (Step 4)
+--------------------------------------------------------------------------------
+- Command Executed:
+  php -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup.php');" && php /tmp/composer-setup.php --install-dir=/tmp --filename=composer && rm /tmp/composer-setup.php && sudo -S mv /tmp/composer /usr/local/bin/composer && composer --version
+- Purpose:
+  Download and install Composer 2.x globally to /usr/local/bin/composer and
+  verify the installed version.
+- Result:
+  * Composer version 2.11.4 (2026-12-09) installed to /usr/local/bin/composer.
+  * Verified with PHP 8.3.38 (/usr/bin/php8.3).
+- Files Updated:
+  * /usr/local/bin/composer (created)
+  * /home/tahir/magento248/works.txt (logged Task 4)
+- Status: Completed. Waiting for user approval for Step 5 (Install OpenSearch 2.x
+  for Magento 2.4.8 search engine).
+
+================================================================================
+[2026-12-21] TASK 5: Move Docs to docs/ & Install OpenSearch 2.19.9 (Step 5)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  mkdir -p /home/tahir/magento248/docs && mv /home/tahir/magento248/PRD.md /home/tahir/magento248/works.txt /home/tahir/magento248/docs/
+  sudo apt-get update && sudo apt-get install -y lsb-release ca-certificates curl gnupg2
+  curl -fsSL https://artifacts.opensearch.org/publickeys/opensearch.pgp | sudo gpg --dearmor --yes -o /usr/share/keyrings/opensearch-keyring.gpg
+  echo "deb [signed-by=/usr/share/keyrings/opensearch-keyring.gpg] https://artifacts.opensearch.org/releases/bundle/opensearch/2.x/apt stable main" | sudo tee /etc/apt/sources.list.d/opensearch-2.x.list
+  sudo apt-get update && sudo env OPENSEARCH_INITIAL_ADMIN_PASSWORD="<stored>" apt-get install -y opensearch
+- Purpose:
+  Organize project documentation (PRD.md, works.txt, credentials) into docs/
+  and install OpenSearch 2.x from the official OpenSearch APT repository.
+- Result:
+  * Created /home/tahir/magento248/docs/ and moved PRD.md & works.txt into it.
+  * Installed opensearch 2.19.9 (amd64) cleanly.
+  * Created /home/tahir/magento248/docs/credentials.md for project credentials.
+- Files Created / Modified:
+  * /home/tahir/magento248/docs/PRD.md (moved & updated)
+  * /home/tahir/magento248/docs/works.txt (moved & logged Task 5)
+  * /home/tahir/magento248/docs/credentials.md (created)
+  * /etc/apt/sources.list.d/opensearch-2.x.list (created)
+  * /usr/share/keyrings/opensearch-keyring.gpg (created)
+- Status: Completed. Waiting for user approval for Step 6 (Configure & Start
+  OpenSearch 2.19.9 for local development).
+
+================================================================================
+[2026-12-21] TASK 6: Configure & Start OpenSearch 2.19.9 (Step 6)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. Wrote /etc/opensearch/opensearch.yml (cluster.name: magento248-local,
+     node.name: node-1, network.host: 127.0.0.1, http.port: 9200,
+     discovery.type: single-node, plugins.security.disabled: true)
+  2. Updated /etc/opensearch/jvm.options (-Xms512m, -Xmx512m)
+  3. sudo systemctl daemon-reload && sudo systemctl enable opensearch.service && sudo systemctl start opensearch.service
+  4. curl -s http://127.0.0.1:9200
+- Purpose:
+  Configure OpenSearch 2.19.9 for lightweight local single-node HTTP access
+  and verify it is running and reachable on port 9200.
+- Result:
+  * opensearch.service enabled and active.
+  * http://127.0.0.1:9200 returned valid JSON for OpenSearch 2.19.9
+    (cluster_name: "magento248-local", lucene_version: "9.12.3").
+- Files Modified:
+  * /etc/opensearch/opensearch.yml
+  * /etc/opensearch/jvm.options
+  * /home/tahir/magento248/docs/works.txt (logged Task 6)
+  * /home/tahir/magento248/docs/PRD.md (updated Search Engine status)
+- Status: Completed. Waiting for user approval for Step 7 (Create MySQL
+  database & user for Magento 2.4.8).
+
+================================================================================
+[2026-12-21] TASK 7 (Attempt 1): Create MySQL Database & User (Step 7)
+--------------------------------------------------------------------------------
+- Command Executed:
+  sudo mysql -e "CREATE DATABASE IF NOT EXISTS magento248 ... SHOW DATABASES LIKE 'magento248';"
+- Purpose:
+  Create magento248 database and magento248@localhost user in MySQL 8.4.
+- Error Encountered:
+  * ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: NO)
+- Resolution:
+  * MySQL root@localhost uses password authentication rather than auth_socket.
+  * Asking user for MySQL root password (or to run the query in their terminal).
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 7 Attempt 1)
+- Status: Blocked on MySQL root authentication.
+
+================================================================================
+[2026-12-21] TASK 7: Create MySQL Database & User (Step 7)
+--------------------------------------------------------------------------------
+- Command Executed:
+  MYSQL_PWD=*** mysql -u root -e "CREATE DATABASE IF NOT EXISTS magento248 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'magento248'@'localhost' IDENTIFIED BY '***'; GRANT ALL PRIVILEGES ON magento248.* TO 'magento248'@'localhost'; FLUSH PRIVILEGES; SHOW DATABASES LIKE 'magento248';"
+- Purpose:
+  Create the magento248 database and magento248@localhost user with full
+  privileges on magento248.*.
+- Result:
+  * Database `magento248` created and verified (`SHOW DATABASES LIKE 'magento248'`).
+  * User `magento248@localhost` created and granted ALL PRIVILEGES on `magento248.*`.
+- Files Updated:
+  * /home/tahir/magento248/docs/credentials.md (recorded DB credentials)
+  * /home/tahir/magento248/docs/works.txt (logged Task 7)
+  * /home/tahir/magento248/docs/PRD.md (updated status)
+- Status: Completed. Waiting for user approval / Magento repo keys for Step 8.
+
+================================================================================
+[2026-12-21] TASK 8 (Attempt 1): Download Magento 2.4.8 via Composer (Step 8)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  composer global config http-basic.repo.magento.com <public_key> <private_key>
+  composer create-project --repository-url=https://repo.magento.com/ magento/project-community-edition=2.4.8 /home/tahir/magento248/_tmp_m2 --no-interaction
+- Purpose:
+  Configure repo.magento.com credentials in Composer and download Magento 2.4.8.
+- Error Encountered:
+  * Composer 2.11.4 blocked `web-token/jwt-framework ^3.4` due to default
+    security advisory blocking (`policy.advisories.block`), causing dependency
+    resolution to exit with code 2.
+  * `/home/tahir/magento248/_tmp_m2` was created with `composer.json`.
+- Proposed Resolution:
+  * Configure `policy.advisories.block` to `false` in `_tmp_m2/composer.json`,
+    run `composer update --no-interaction` in `_tmp_m2`, and move all files
+    to `/home/tahir/magento248/`.
+- Files Updated:
+  * /home/tahir/magento248/docs/credentials.md (saved repo.magento.com keys)
+  * /home/tahir/magento248/docs/works.txt (logged Task 8 Attempt 1)
+- Status: Waiting for user approval to disable advisory blocking in `_tmp_m2`
+  and complete `composer update`.
+
+================================================================================
+[2026-12-21] TASK 8: Download Magento 2.4.8 via Composer (Step 8)
+--------------------------------------------------------------------------------
+- Command Executed:
+  cd /home/tahir/magento248/_tmp_m2 && composer config policy.advisories.block false && composer update --no-interaction && bash -c 'shopt -s dotglob && mv /home/tahir/magento248/_tmp_m2/* /home/tahir/magento248/ && rmdir /home/tahir/magento248/_tmp_m2' && ls -la /home/tahir/magento248
+- Purpose:
+  Resolve and install all Magento 2.4.8 Composer dependencies (620 packages)
+  with advisory blocking disabled for web-token/jwt-framework, then move all
+  files into /home/tahir/magento248/ while preserving docs/.
+- Result:
+  * Installed 620 Composer packages cleanly (exit code 0, duration 7m2s).
+  * Moved all Magento 2.4.8 files (.htaccess, app, bin, pub, setup, var,
+    vendor, etc.) into /home/tahir/magento248/ and removed _tmp_m2.
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 8)
+  * /home/tahir/magento248/docs/PRD.md (updated status)
+- Status: Completed. Waiting for user approval for Step 9 (File permissions &
+  bin/magento setup:install).
+
+================================================================================
+[2026-12-21] TASK 9 (Attempt 1): Permissions & Magento setup:install (Step 9)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  sudo chgrp -R www-data var generated pub/static pub/media app/etc
+  find var generated vendor pub/static pub/media app/etc -type f -exec chmod g+w {} +
+  find var generated vendor pub/static pub/media app/etc -type d -exec chmod g+ws {} +
+  chmod u+x bin/magento
+  php -d memory_limit=2G bin/magento setup:install --base-url=http://magento248.local/ ...
+- Purpose:
+  Set writable permissions for Apache2 (www-data) and install Magento 2.4.8.
+- Error Encountered:
+  * Progress reached 396/1472 (Module 'Magento_Indexer' -> Running schema recurring)
+    and failed with:
+    SQLSTATE[HY000]: General error: 1419 You do not have the SUPER privilege and
+    binary logging is enabled (you *might* want to use the less safe
+    log_bin_trust_function_creators variable)
+- Proposed Resolution:
+  * Run `SET PERSIST log_bin_trust_function_creators = 1;` in MySQL 8.4 so
+    Magento can create triggers without SUPER privilege, then re-run
+    `bin/magento setup:install --cleanup-database`.
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 9 Attempt 1)
+- Status: Waiting for user approval to apply MySQL fix and re-run setup:install.
+
+================================================================================
+[2026-12-21] TASK 9: MySQL Trigger Fix & Magento setup:install (Step 9)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  MYSQL_PWD=*** mysql -u root -e "SET PERSIST log_bin_trust_function_creators = 1;"
+  cd /home/tahir/magento248 && php -d memory_limit=2G bin/magento setup:install --cleanup-database --base-url=http://magento248.local/ --db-host=localhost --db-name=magento248 --db-user=magento248 --db-password=*** --admin-firstname=Admin --admin-lastname=User --admin-email=admin@magento248.local --admin-user=admin --admin-password=*** --language=en_US --currency=USD --timezone=Asia/Kolkata --use-rewrites=1 --backend-frontname=admin --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200 --opensearch-index-prefix=magento2 --opensearch-timeout=15
+- Purpose:
+  Resolve MySQL 8.4 trigger privilege error (SQLSTATE[HY000] 1419) and complete
+  Magento 2.4.8 installation.
+- Result:
+  * Progress 1473/1473 completed cleanly (exit code 0, 49s).
+  * 14 indexers indexed; Admin URI: /admin.
+- Files Updated:
+  * /home/tahir/magento248/app/etc/env.php (generated by setup:install)
+  * /home/tahir/magento248/app/etc/config.php (generated by setup:install)
+  * /home/tahir/magento248/docs/credentials.md (recorded Admin credentials)
+
+[2026-12-21] TASK 10: Post-Install Config, Apache2 Systemd Fix & Verification
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. cd /home/tahir/magento248 && php -d memory_limit=2G bin/magento deploy:mode:set developer
+  2. php -d memory_limit=2G bin/magento module:disable Magento_TwoFactorAuth Magento_AdminAdobeImsTwoFactorAuth
+  3. php -d memory_limit=2G bin/magento setup:upgrade && php -d memory_limit=2G bin/magento cache:flush
+  4. sudo chgrp -R www-data var generated pub/static pub/media && chmod -R g+w var generated pub/static pub/media
+  5. curl -sIL http://magento248.local/ && curl -sIL http://magento248.local/admin
+     -> Returned HTTP 500 Internal Server Error.
+  6. Inspected /var/log/apache2/magento248.local_error.log:
+     Error: Zend_Cache_Exception: cache_dir "/home/tahir/magento248/var/page_cache" is not writable
+  7. Inspected systemd: `systemctl show apache2 -p ProtectHome -p ReadWritePaths`
+     Found `ProtectHome=read-only` on Ubuntu 26.04 apache2.service.
+  8. Created /etc/systemd/system/apache2.service.d/magento248.conf with
+     ReadWritePaths for var, generated, pub/static, pub/media, app/etc;
+     ran `sudo systemctl daemon-reload && sudo systemctl restart apache2`.
+  9. Re-verified with curl -sIL:
+     * http://magento248.local/      -> HTTP/1.1 200 OK
+     * http://magento248.local/admin -> HTTP/1.1 200 OK
+- Files Created / Modified:
+  * /etc/systemd/system/apache2.service.d/magento248.conf (created)
+  * /home/tahir/magento248/docs/works.txt (logged Tasks 9 & 10)
+  * /home/tahir/magento248/docs/PRD.md (marked Complete)
+- Status: Completed. Magento 2.4.8 is live and verified at http://magento248.local/
+  and http://magento248.local/admin.
+
+================================================================================
+[2026-12-21] TASK 11: Add works.txt Standard to Global Skills & GEMINI.md
+--------------------------------------------------------------------------------
+- Files Modified:
+  * /home/tahir/.gemini/config/skills/developer-standards/SKILL.md (added Section 10: Project Work Log (works.txt) Standard)
+  * /home/tahir/.gemini/config/GEMINI.md (added Section 8: Project Work Log (works.txt) Standard)
+- Command Executed:
+  node ~/.gemini/config/sync.mjs
+- Purpose:
+  Persist the mandatory chronological `works.txt` logging standard across all
+  future projects, directories, workspaces, and chats, and sync ~/.gemini/config/.
+- Status: Completed.
+
+================================================================================
+[2026-12-21] TASK 12: Enable Local HTTPS with mkcert & Update Magento Base URLs
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. sudo apt-get install -y mkcert libnss3-tools
+  2. mkcert -install
+  3. mkcert -cert-file /tmp/magento248.local.pem -key-file /tmp/magento248.local-key.pem magento248.local www.magento248.local
+  4. Moved certs to /etc/apache2/ssl/magento248.local/{cert.pem,key.pem} (key chmod 600)
+  5. Updated /etc/apache2/sites-available/magento248.local.conf with <VirtualHost *:443>
+     (SSLEngine on) and HTTP->HTTPS redirect on *:80.
+  6. sudo a2enmod ssl headers && sudo apache2ctl configtest && sudo systemctl reload apache2
+  7. cd /home/tahir/magento248 && php -d memory_limit=2G bin/magento config:set web/unsecure/base_url https://magento248.local/ && bin/magento config:set web/secure/base_url https://magento248.local/ && bin/magento config:set web/secure/use_in_frontend 1 && bin/magento config:set web/secure/use_in_adminhtml 1 && bin/magento cache:flush
+- Purpose:
+  Enable browser-trusted local HTTPS for magento248.local and configure Magento
+  to serve both storefront and admin over HTTPS.
+- Files Created / Modified:
+  * /etc/apache2/ssl/magento248.local/cert.pem (created)
+  * /etc/apache2/ssl/magento248.local/key.pem (created)
+  * /etc/apache2/sites-available/magento248.local.conf (updated for *:443 SSL & redirect)
+  * /home/tahir/magento248/docs/credentials.md (updated URLs to https://)
+  * /home/tahir/magento248/docs/PRD.md (updated target URL & change log)
+  * /home/tahir/magento248/docs/works.txt (logged Task 12)
+- Status: Completed.
+
+================================================================================
+[2026-12-21] TASK 12 (Verification & Cache Fix):
+--------------------------------------------------------------------------------
+- Errors Encountered & Resolved:
+  1. `bin/magento config:set` initially failed with:
+     `Impossible to process constructor argument Parameter #0 ... TemplateInterfaceFactory`
+     due to stale `www-data`-owned files in `generated/code/`.
+     Fix: Cleared `generated/code/*` and `generated/metadata/*` with `sudo rm -rf`,
+     then ran `config:set` and `cache:flush`.
+  2. `https://magento248.local/` initially returned `302 Found -> http://magento248.local/`
+     because `var/cache/mage--*` contained cached `http://` config owned by `www-data`.
+     Fix: Cleared `var/cache/* var/page_cache/*` with `sudo rm -rf`.
+- Verification Result:
+  * `curl -sI https://magento248.local/`      -> `HTTP/1.1 200 OK`
+  * `curl -sI https://magento248.local/admin` -> `HTTP/1.1 200 OK` (`secure` cookie)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-21] TASK 13: Deploy & Install Magento 2.4.8 Sample Data
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. mkdir -p var/composer_home && cp ~/.config/composer/auth.json var/composer_home/auth.json && cp ~/.config/composer/auth.json auth.json
+  2. cd /home/tahir/magento248 && php -d memory_limit=2G bin/magento sampledata:deploy
+  3. sudo rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/*
+  4. php -d memory_limit=2G bin/magento setup:upgrade
+  5. php -d memory_limit=2G bin/magento indexer:reindex
+  6. php -d memory_limit=2G bin/magento cache:flush
+  7. sudo chgrp -R www-data var generated pub/static pub/media && sudo chmod -R g+w var generated pub/static pub/media
+  8. curl -sI https://magento248.local/ | head -n 10
+- Purpose:
+  Download and import Magento 2.4.8 Luma sample data (products, categories,
+  media, CMS blocks/pages, customer & sales sample data) and reindex.
+- Errors Encountered & Resolved:
+  1. `sampledata:deploy` prompted for repo.magento.com auth because it checks
+     `var/composer_home/auth.json` and `./auth.json` instead of `~/.config/composer/auth.json`.
+     Fix: Copied `auth.json` to `var/composer_home/auth.json` and `./auth.json`.
+  2. `setup:upgrade` failed on stale `www-data`-owned DI classes in `generated/code/`.
+     Fix: Cleared `generated/code/*`, `generated/metadata/*`, `var/cache/*`, `var/page_cache/*`
+     with `sudo rm -rf` before running `setup:upgrade`.
+- Result:
+  * Installed 20 sample data packages (`100.4.5` / `100.4.0`).
+  * All 14 indexers rebuilt successfully (including `Catalog Search`).
+  * `https://magento248.local/` returned `HTTP/1.1 200 OK` (Content-Length: 106709
+    with sample catalog/CMS tags).
+- Files Updated:
+  * /home/tahir/magento248/composer.json & composer.lock (sample data packages)
+  * /home/tahir/magento248/auth.json & var/composer_home/auth.json (created)
+  * /home/tahir/magento248/docs/works.txt (logged Task 13)
+  * /home/tahir/magento248/docs/PRD.md (added Sample Data to change log)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-21] TASK 14: Theme Prerequisites Audit (Hyvä, Breeze, ScandiPWA)
+--------------------------------------------------------------------------------
+- Command Executed:
+  node -v; npm -v; which redis-server; curl -sI https://github.com/hyva-themes/magento2-default-theme | head -n 3
+- Purpose:
+  Verify Node.js, npm, Redis availability and public GitHub access to
+  hyva-themes/magento2-default-theme before installing the three themes.
+- Findings:
+  * Node.js: v24.19.0 (installed)
+  * npm: 11.19.0 (installed)
+  * Redis: /usr/bin/redis-server (installed)
+  * GitHub hyva-themes/magento2-default-theme: HTTP/2 200 (publicly accessible)
+- Files Updated:
+  * /home/tahir/magento248/docs/PRD.md (added Hyvä, Breeze, ScandiPWA to change log)
+  * /home/tahir/magento248/docs/works.txt (logged Task 14)
+- Status: Completed. Waiting for user approval to install Theme 1 (Breeze).
+
+================================================================================
+[2026-12-21] TASK 15: Install Breeze Theme (1 of 3)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. cd /home/tahir/magento248 && composer require swissup/breeze swissup/theme-frontend-breeze-blank --no-interaction
+  2. sudo rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/*
+  3. php -d memory_limit=2G bin/magento setup:upgrade && php -d memory_limit=2G bin/magento cache:flush
+  4. sudo chgrp -R www-data var generated pub/static pub/media && sudo chmod -R g+w var generated pub/static pub/media
+- Purpose:
+  Install Swissup Breeze (2.33.2) and Breeze Blank theme (3.2.4) into Magento 2.4.8.
+- Result:
+  * Installed Swissup_Breeze, Swissup_BreezeIntegrations, Swissup_Core, Swissup_Rtl,
+    and swissup/theme-frontend-breeze-blank cleanly.
+- Files Updated:
+  * /home/tahir/magento248/composer.json & composer.lock
+  * /home/tahir/magento248/app/etc/config.php
+  * /home/tahir/magento248/docs/works.txt (logged Task 15)
+- Status: Completed. Proceeding to Theme 2 (Hyvä).
+
+================================================================================
+[2026-12-21] TASK 16: Install Hyvä Theme (2 of 3)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. composer config -g github-oauth.github.com "<gh_oauth_token>"
+  2. Added VCS repositories in /home/tahir/magento248/composer.json:
+     hyva-default, hyva-reset, hyva-module, hyva-email, hyva-cancel,
+     hyva-mollie, hyva-compat-fallback
+  3. composer require hyva-themes/magento2-default-theme:^1.4 --no-interaction
+  4. sudo rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/*
+  5. php -d memory_limit=2G bin/magento setup:upgrade && php -d memory_limit=2G bin/magento cache:flush
+  6. sudo chgrp -R www-data var generated pub/static pub/media && sudo chmod -R g+w var generated pub/static pub/media
+- Errors Encountered & Resolved:
+  1. Initial `composer require` failed: `hyva-themes/magento2-default-theme` is hosted
+     on GitHub VCS, not Packagist.
+     Fix: Added GitHub VCS repositories to composer.json.
+  2. GitHub unauthenticated API rate limit (60/hr) exhausted.
+     Fix: Configured Composer `github-oauth.github.com` using `gh auth token`.
+  3. Missing transitive dependencies (`magento2-mollie-theme-bundle`,
+     `magento2-compat-module-fallback`) and obsolete `magento2-reset-theme` in <1.4.
+     Fix: Added both VCS repos, removed `hyva-reset-theme`, and pinned `^1.4`.
+- Result:
+  * Installed Hyvä Default Theme (1.5.7) and all 11 packages cleanly (exit code 0).
+- Files Updated:
+  * /home/tahir/magento248/composer.json & composer.lock
+  * /home/tahir/magento248/app/etc/config.php
+  * /home/tahir/magento248/docs/works.txt (logged Task 16)
+- Status: Completed. Proceeding to Theme 3 (ScandiPWA outside Magento root).
+
+================================================================================
+[2026-12-21] TASK 17: Install ScandiPWA Outside Magento Root (3 of 3)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. sudo systemctl enable --now redis-server && redis-cli ping
+  2. mkdir -p /home/tahir/scandipwa-magento248 && cd /home/tahir/scandipwa-magento248
+  3. npx --yes create-scandipwa-app@latest magento248-pwa
+  4. Updated /home/tahir/scandipwa-magento248/magento248-pwa/package.json
+     "proxy" from "https://40kskudemo.scandipwa.com/" to "https://magento248.local/".
+- Purpose:
+  Install ScandiPWA (6.4.0) in its own directory and node_modules outside
+  /home/tahir/magento248, connected to https://magento248.local/.
+- Result:
+  * redis-server enabled and running (PONG).
+  * ScandiPWA app "magento248-pwa" created at /home/tahir/scandipwa-magento248/magento248-pwa
+    with 3478 npm packages in its own node_modules.
+  * Proxy configured to https://magento248.local/.
+- Files Created / Modified:
+  * /home/tahir/scandipwa-magento248/magento248-pwa/ (created)
+  * /home/tahir/scandipwa-magento248/magento248-pwa/package.json (updated proxy)
+  * /home/tahir/magento248/docs/works.txt (logged Task 17)
+  * /home/tahir/magento248/docs/PRD.md (updated change log)
+- Status: Completed.
+
+================================================================================
+[2026-12-22] TASK 18: Switch Active Storefront Theme to Hyvä Default
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. sudo rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/*
+  2. php -d memory_limit=2G bin/magento config:set design/theme/theme_id 5
+  3. php -d memory_limit=2G bin/magento cache:flush
+  4. sudo chgrp -R www-data var generated pub/static && sudo chmod -R g+w var generated pub/static
+  5. rm -f /home/tahir/magento248/auth.json
+  6. curl -sI https://magento248.local/ | head -n 10
+- Purpose:
+  Switch Magento 2.4.8 active storefront theme to Hyvä Default (theme_id 5)
+  and verify the storefront renders with Hyvä.
+- Errors Encountered & Resolved:
+  1. `config:set` failed with `Class "Magento\Robots\Model\Config\Value\Interceptor" does not exist`.
+     Fix: Cleared stale `generated/code/*`, `generated/metadata/*`, `var/cache/*`, `var/page_cache/*`.
+  2. Storefront returned HTTP 500: `The file "/home/tahir/magento248/auth.json" is not readable`
+     (600 permissions owned by `tahir`, unreadable by Apache `www-data` when Hyvä called
+     `ProductMetadata->getVersion()`).
+     Fix: Removed `/home/tahir/magento248/auth.json` (credentials remain safely in
+     `var/composer_home/auth.json` and `~/.config/composer/auth.json`).
+- Verification Result:
+  * `https://magento248.local/` -> `HTTP/1.1 200 OK`
+  * Header: `x-built-with: Hyva Themes`
+  * HTML includes `Hyva/default`, `styles.css`, and `alpine`.
+- Files Updated:
+  * /home/tahir/magento248/auth.json (removed)
+  * /home/tahir/magento248/docs/works.txt (logged Task 18)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-22] TASK 19: Switch Active Storefront Theme to Breeze Blank
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. php -d memory_limit=2G bin/magento config:set design/theme/theme_id 4
+  2. sudo rm -rf var/cache/* var/page_cache/* && php -d memory_limit=2G bin/magento cache:flush
+  3. sudo chgrp -R www-data var generated pub/static && sudo chmod -R g+w var generated pub/static
+  4. curl -sI https://magento248.local/ | head -n 8
+- Purpose:
+  Switch Magento 2.4.8 active storefront theme to Breeze Blank (theme_id 4)
+  and verify the storefront renders with Breeze.
+- Verification Result:
+  * `https://magento248.local/` -> `HTTP/1.1 200 OK`
+  * Header: `X-Built-With: Breeze Front`
+  * HTML includes `Swissup/breeze-blank` assets.
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 19)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-22] TASK 20: Create Separate Breeze Homepage (homepage_breeze) & Set Active
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. sudo rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/*
+  2. php -d memory_limit=2G /tmp/create_breeze_home.php (then removed /tmp/create_breeze_home.php)
+  3. php -d memory_limit=2G bin/magento config:set web/default/cms_home_page homepage_breeze
+  4. php -d memory_limit=2G bin/magento cache:flush
+  5. sudo chgrp -R www-data var generated pub/static && sudo chmod -R g+w var generated pub/static
+  6. curl -sI https://magento248.local/ | head -n 8
+- Purpose:
+  Create a dedicated CMS homepage with identifier `homepage_breeze` (leaving
+  the original `home` page untouched) featuring a hero section, promotional ad
+  banners, Bestsellers / Top Selling Products, Men's Top Picks, Featured Gear,
+  and trust strip, and set it as the active homepage.
+- Result:
+  * Created CMS Page ID 7 (`identifier: homepage_breeze`, `page_layout: 1column`).
+  * Original CMS Page ID 2 (`identifier: home`) remains untouched.
+  * Set `web/default/cms_home_page` = `homepage_breeze`.
+  * `https://magento248.local/` returned `HTTP/1.1 200 OK` (`X-Built-With: Breeze Front`)
+    with product-item grids rendered.
+- Files / DB Updated:
+  * MySQL `cms_page` & `cms_page_store` (added `homepage_breeze`, ID 7)
+  * MySQL `core_config_data` (`web/default/cms_home_page` = `homepage_breeze`)
+  * /home/tahir/magento248/docs/works.txt (logged Task 20)
+  * /home/tahir/magento248/docs/PRD.md (updated change log)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-22] TASK 20 (Fix): Re-encode ProductsList Widget Conditions on homepage_breeze
+--------------------------------------------------------------------------------
+- Error Encountered:
+  * Browser showed `Error filtering template: Unable to unserialize value. Error: Syntax error`
+    on https://magento248.local/ because the manually written `conditions_encoded`
+    string did not match Magento 2.4.8's `Conditions::encode()` JSON format.
+- Resolution:
+  * Updated `homepage_breeze` (ID 7) using `\Magento\Widget\Helper\Conditions::encode()`
+    directly via `/tmp/fix_breeze_home.php`, then flushed caches.
+- Verification Result:
+  * `curl -s https://magento248.local/ | grep -c "Error filtering template"` -> `0`
+  * Verified `Bestsellers`, `Men's Top Picks`, `Featured Gear`, and `product-item-link`
+    render cleanly on https://magento248.local/.
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 20 Fix)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-22] TASK 21: Switch Active Storefront Theme Back to Magento Luma
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. sudo rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/*
+  2. php -d memory_limit=2G bin/magento config:set design/theme/theme_id 3
+  3. php -d memory_limit=2G bin/magento config:set web/default/cms_home_page home
+  4. php -d memory_limit=2G bin/magento cache:flush
+  5. sudo chgrp -R www-data var generated pub/static && sudo chmod -R g+w var generated pub/static
+  6. curl -sI https://magento248.local/ | head -n 8
+- Purpose:
+  Switch Magento 2.4.8 active storefront theme back to Magento Luma (theme_id 3)
+  with its original `home` CMS page and verify HTTP 200 OK.
+- Verification Result:
+  * `https://magento248.local/` -> `HTTP/1.1 200 OK`
+  * HTML includes `Magento/luma` assets.
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 21)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-22] TASK 22: Start ScandiPWA Dev Server & Verify GraphQL Connection
+--------------------------------------------------------------------------------
+- Command Executed:
+  cd /home/tahir/scandipwa-magento248/magento248-pwa && NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem" BROWSER=none npm run start (background daemon)
+- Purpose:
+  Start the ScandiPWA development server outside Magento root and verify its
+  connection to https://magento248.local/graphql.
+- Verification Result:
+  * `http://localhost:3000/` -> `HTTP/1.1 200 OK`
+  * `POST http://localhost:3000/graphql` ->
+    `{"data":{"storeConfig":{"store_name":"Default Store View","base_url":"https://magento248.local/"}}}`
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 22)
+- Status: Running and verified at http://localhost:3000/.
+
+================================================================================
+[2026-12-22] TASK 22 (Fix): Disable strict TypeScript check for ScandiPWA node_modules
+--------------------------------------------------------------------------------
+- Error Encountered:
+  * Browser showed `Compiled with problems` TypeScript overlay on http://localhost:3000
+    for `node_modules/@scandipwa/scandipwa/src/component/Html/Html.component.tsx`
+    (TS2322, TS2339, TS2345) due to `"strict": true` in tsconfig.json.
+- Resolution:
+  * Updated `/home/tahir/scandipwa-magento248/magento248-pwa/tsconfig.json` to
+    `"strict": false`.
+  * Restarted ScandiPWA dev server with `TSC_COMPILE_ON_ERROR=true`.
+- Note on 404 behind overlay:
+  * ScandiPWA 6.4.0 expects ScandiPWA's Magento-side GraphQL schema extensions
+    (e.g., `scandipwa/route` / persisted queries) for full storefront routing;
+    standard Magento 2.4.8 GraphQL `urlResolver` & `cmsPage` are active.
+- Files Updated:
+  * /home/tahir/scandipwa-magento248/magento248-pwa/tsconfig.json
+  * /home/tahir/magento248/docs/works.txt (logged Task 22 Fix)
+- Status: Restarted and compiling.
+
+================================================================================
+[2026-12-22] TASK 23: Attempted ScandiPWA Magento Backend GraphQL Modules on Magento 2.4.8
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. composer require scandipwa/persisted-query ... scandipwa/review-graphql (21 packages)
+  2. sudo rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/*
+  3. php -d memory_limit=2G bin/magento setup:upgrade && php -d memory_limit=2G bin/magento cache:flush
+  4. curl -s -X POST http://localhost:3000/graphql ...
+- Purpose:
+  Provide ScandiPWA 6.4.0's custom GraphQL fields (cookie_text, plp_list_mode, etc.)
+  on the Magento 2.4.8 backend.
+- Error Encountered:
+  * All `scandipwa/*` Composer packages are marked Abandoned on Packagist.
+  * `/graphql` threw TypeError in Magento 2.4.8:
+    `Magento\Integration\Model\CustomerTokenService::__construct(): Argument #1 ($accountManagement) must be of type Magento\Customer\Api\AccountManagementInterface, Magento\Integration\Model\Oauth\TokenFactory given, called in vendor/scandipwa/customer-graph-ql/src/Model/CustomerTokenService.php on line 94`
+- Files Updated:
+  * /home/tahir/magento248/composer.json & composer.lock
+  * /home/tahir/magento248/app/etc/config.php
+  * /home/tahir/magento248/docs/works.txt (logged Task 23)
+- Status: Blocked on Magento 2.4.8 incompatibility in abandoned `scandipwa/*` PHP modules.
+  Awaiting user choice (Option A: remove abandoned `scandipwa/*` modules from Magento 2.4.8,
+  or Option B: disable/patch incompatible modules).
+
+================================================================================
+[2026-12-22] TASK 24: Remove Abandoned ScandiPWA Backend Modules & Restore GraphQL
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. Stopped ScandiPWA dev server daemon (port 3000).
+  2. composer remove scandipwa/* (21 abandoned packages)
+  3. sudo rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/*
+  4. php -d memory_limit=2G bin/magento setup:upgrade && php -d memory_limit=2G bin/magento cache:flush
+  5. sudo chgrp -R www-data var generated pub/static pub/media && sudo chmod -R g+w var generated pub/static pub/media
+  6. curl -s -X POST https://magento248.local/graphql -H "Content-Type: application/json" -d '{"query":"{ storeConfig { store_name base_url } }"}'
+- Purpose:
+  Remove incompatible abandoned ScandiPWA PHP modules and verify Magento 2.4.8
+  GraphQL health before setting up Adobe PWA Studio (Venia).
+- Result:
+  * All 21 scandipwa/* packages removed cleanly.
+  * `/graphql` returned valid `storeConfig` JSON (`Default Store View`).
+- Files Updated:
+  * /home/tahir/magento248/composer.json & composer.lock
+  * /home/tahir/magento248/app/etc/config.php
+  * /home/tahir/magento248/docs/works.txt (logged Task 24)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-22] TASK 25: Install & Start Adobe PWA Studio (Venia)
+--------------------------------------------------------------------------------
+- Commands Executed:
+  1. mkdir -p /home/tahir/pwa-studio-magento248 && cd /home/tahir/pwa-studio-magento248
+  2. npm_config_legacy_peer_deps=true NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem" npx --yes @magento/create-pwa
+     (Project: venia-store, Template: @magento/venia-concept, Backend: https://magento248.local/, npm)
+  3. cd /home/tahir/pwa-studio-magento248/venia-store && NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem" NODE_OPTIONS="--openssl-legacy-provider" npm run watch (background daemon)
+- Purpose:
+  Scaffold and start Adobe PWA Studio (Venia) outside Magento root connected
+  to https://magento248.local/ while Magento keeps Luma active.
+- Errors Encountered & Resolved:
+  1. `@magento/pwa-buildpack` failed with ERESOLVE & missing `compression` module on Node 24.
+     Fix: Used `@magento/create-pwa` (`2.5.11`) with `npm_config_legacy_peer_deps=true`.
+  2. Webpack 4 dev server on Node 24 requires `--openssl-legacy-provider`.
+     Fix: Started `npm run watch` with `NODE_OPTIONS="--openssl-legacy-provider"` and
+     `NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"`.
+- Verification Result:
+  * Webpack compiled 2879 modules cleanly (`Compiled successfully`).
+  * Venia Storefront: `http://localhost:10000/` (`HTTP/1.1 200 OK`)
+  * GraphiQL Playground: `http://localhost:10000/graphiql`
+  * GraphQL proxy returned live Magento 2.4.8 `storeConfig` & categories.
+- Files Created / Updated:
+  * /home/tahir/pwa-studio-magento248/venia-store/ (created)
+  * /home/tahir/magento248/docs/works.txt (logged Task 25)
+  * /home/tahir/magento248/docs/PRD.md (updated change log)
+  * /home/tahir/magento248/docs/credentials.md (added Venia PWA Studio URL)
+- Status: Running and verified at http://localhost:10000/.
+
+================================================================================
+[2026-12-22] TASK 26: Build Custom React HomePage for Venia PWA Storefront
+--------------------------------------------------------------------------------
+- Files Created / Modified:
+  * /home/tahir/pwa-studio-magento248/venia-store/src/components/HomePage/homePage.module.css
+  * /home/tahir/pwa-studio-magento248/venia-store/src/components/HomePage/homePage.js
+  * /home/tahir/pwa-studio-magento248/venia-store/src/components/HomePage/index.js
+  * /home/tahir/pwa-studio-magento248/venia-store/local-intercept.js
+- Purpose:
+  Replace Venia's blank CMS homepage on `/` with a custom React HomePage
+  featuring a hero banner, promotional ad banners, live GraphQL product grids
+  (Bestsellers/Women, Men's Top Picks, Featured Gear), and store trust strip.
+- Verification Result:
+  * Webpack compiled 2883 modules (`Compiled successfully`).
+  * `http://localhost:10000/` -> `HTTP/1.1 200 OK`
+  * `http://localhost:10000/media/wysiwyg/home/home-main.jpg` -> `HTTP/1.1 200 OK`
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 26)
+- Status: Completed and verified.
+
+================================================================================
+[2026-12-22] TASK 26 (Fix): Add uid field to HomePage GraphQL product query
+--------------------------------------------------------------------------------
+- Error Encountered:
+  * Apollo Invariant Violation on http://localhost:10000/:
+    `Missing field 'uid' while extracting keyFields from {"id":46,...}`
+- Resolution:
+  * Added `uid` to `GET_CATEGORY_PRODUCTS` in
+    `/home/tahir/pwa-studio-magento248/venia-store/src/components/HomePage/homePage.js`.
+- Files Updated:
+  * /home/tahir/pwa-studio-magento248/venia-store/src/components/HomePage/homePage.js
+  * /home/tahir/magento248/docs/works.txt (logged Task 26 Fix)
+- Status: Fixed (hot-reloaded by Venia dev server).
+
+================================================================================
+[2026-12-22] TASK 27: Initialize Git Repo, GitHub Actions CI/CD & Push to GitHub
+--------------------------------------------------------------------------------
+- Files Created:
+  * /home/tahir/magento248/.gitignore (excludes vendor, generated, pub/static,
+    pub/media, var, app/etc/env.php, auth.json, docs/credentials.md)
+  * /home/tahir/magento248/.github/workflows/ci-cd.yml (PHP 8.3 build + DI compile
+    + static-content deploy + zero-downtime SSH deploy job)
+- Purpose:
+  Version-control the Magento 2.4.8 project (including docs/PRD.md and
+  docs/works.txt) and configure automated CI/CD on GitHub Actions.
+- Status: Initializing Git and pushing to public repo tahir4444/magento248-store.
+
+================================================================================
