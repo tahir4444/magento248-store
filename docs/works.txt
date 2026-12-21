@@ -1004,3 +1004,24 @@ Workspace: /home/tahir/magento248
 - Status: Pushed fix to origin/main.
 
 ================================================================================
+[2026-12-22] TASK 39: Pause Magento on AWS PRD & Free RAM for FinanceApplication
+--------------------------------------------------------------------------------
+- Commands Executed on aws-prod (13.233.161.213):
+  1. cd /var/www/magento248/current && php -d memory_limit=2G bin/magento maintenance:enable
+  2. sudo systemctl stop opensearch redis-server php8.3-fpm
+- Purpose:
+  Put Magento in maintenance mode and stop OpenSearch, Redis, and PHP-FPM so
+  only FinanceApplication (plus Nginx & MySQL) runs on AWS PRD until needed.
+- Verification Result:
+  * nginx:        active
+  * mysql:        active
+  * opensearch:   inactive
+  * redis-server: inactive
+  * php8.3-fpm:   inactive
+  * FinanceApplication (PM2 / node): running
+  * RAM usage dropped from 2.2 GiB -> 1.2 GiB used (2.5 GiB available).
+- Files Updated:
+  * /home/tahir/magento248/docs/works.txt (logged Task 39)
+- Status: Completed. (Note: Not pushed to Git to avoid triggering CI/CD deploy.)
+
+================================================================================
